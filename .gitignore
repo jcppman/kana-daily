@@ -1,0 +1,8 @@
+# Local secrets written by `elevenlabs onboard`
+/.env
+
+.env*
+node_modules/
+.next/
+.vercel/
+lessons/
