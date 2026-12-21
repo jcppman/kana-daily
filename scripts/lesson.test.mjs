@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate } from "./lesson.mjs";
+import { validate, speechText } from "./lesson.mjs";
 const rows = Array.from({ length: 25 }, (_, i) => {
   const ja = String.fromCharCode((i < 10 ? 0x3042 : 0x30a2) + i);
   return {
@@ -31,4 +31,12 @@ test("rejects malformed batches", () => {
     assert.throws(() =>
       validate(day, [{ ...rows[0], ...change }, ...rows.slice(1)]),
     );
+});
+
+test("speech spelling stays separate from the visible kana", () => {
+  const row = { ...rows[0], jaSpeech: "傘", example: "あ です。" };
+  assert.equal(speechText(row, "ja"), "傘");
+  assert.equal(speechText(row, "example"), "あです。");
+  assert.throws(() => speechText({ ...row, jaSpeech: " " }, "ja"));
+  assert.equal(validate(day, [row, ...rows.slice(1)])[0].jaSpeech, undefined);
 });

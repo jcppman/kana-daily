@@ -28,3 +28,14 @@ export function validate(day, rows) {
     return Object.fromEntries(fields.map((f) => [f, r[f]]));
   });
 }
+
+export function speechText(row, field) {
+  const text = row[field + "Speech"] ?? row[field];
+  if (
+    typeof text !== "string" ||
+    text.length > 120 ||
+    !/[ぁ-んァ-ヶ一-龯]/u.test(text)
+  )
+    throw Error("Invalid speech text for " + row.ja);
+  return text.replaceAll(" ", "");
+}

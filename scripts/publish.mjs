@@ -2,7 +2,7 @@ import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { publish } from "./storage.mjs";
-import { validate } from "./lesson.mjs";
+import { validate, speechText } from "./lesson.mjs";
 const [day, mode] = process.argv.slice(2);
 if (
   !/^\d{4}-\d\d-\d\d$/.test(day) ||
@@ -10,10 +10,12 @@ if (
 )
   throw Error("Expected YYYY-MM-DD check|generate|publish");
 const dir = "lessons/" + day + "/";
-const cards = validate(
-  day,
-  JSON.parse(await readFile(dir + "lesson.json", "utf8")),
-);
+const rows = JSON.parse(await readFile(dir + "lesson.json", "utf8"));
+const cards = validate(day, rows);
+const readings = rows.map((row, i) => ({
+  ja: speechText(row, "ja"),
+  example: cards[i].example && speechText(row, "example"),
+}));
 const files = new Map();
 const hash = (buf) => createHash("sha256").update(buf).digest("hex");
 for (let i = 0; i < 20; i++) {
@@ -29,16 +31,17 @@ if (mode === "check") {
 const voice = process.env.KANA_VOICE_ID || "EXAVITQu4vr4xnSDxMaL";
 const api = mode === "generate" ? new ElevenLabsClient() : null;
 await mkdir("lessons/audio", { recursive: true });
-for (const c of cards) {
+const playlist = [];
+for (const [i, c] of cards.entries()) {
   for (const [src, dest] of [
     ["ja", "audio"],
     ["example", "exampleAudio"],
   ]) {
     if (!c[src]) continue;
     const request = {
-      text: c[src].replaceAll(" ", ""),
+      text: readings[i][src],
       languageCode: "ja",
-      modelId: "eleven_multilingual_v2",
+      modelId: "eleven_v3",
       voiceSettings: { speed: 0.9 },
     };
     const path =
@@ -57,11 +60,15 @@ for (const c of cards) {
       await rename(path + ".part", path);
     }
     if (buf.length < 1000) throw Error("Invalid cache " + path);
+    playlist.push("../audio/" + path.split("/").at(-1));
     c[dest] = hash(buf) + ".mp3";
     files.set(c[dest], buf);
   }
 }
-console.log("45 audio references ready");
+if (mode === "generate") {
+  await writeFile(dir + "review.m3u8", playlist.join("\n") + "\n");
+  console.log("Listen to all 45 clips in " + dir + "review.m3u8");
+}
 if (mode === "publish") {
   await publish(day, cards, files);
   console.log("Published", day);
