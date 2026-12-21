@@ -1,7 +1,7 @@
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { createClient } from "@supabase/supabase-js";
+import { publish } from "./storage.mjs";
 import { validate } from "./lesson.mjs";
 const [day, mode] = process.argv.slice(2);
 if (
@@ -20,15 +20,14 @@ for (let i = 0; i < 20; i++) {
   const img = await readFile(dir + (i + 1) + ".webp");
   if (img.toString("ascii", 8, 12) !== "WEBP" || img.length < 100)
     throw Error("Invalid image " + (i + 1));
-  cards[i].image = hash(img) + ".webp";
-  files.set(cards[i].image, img);
+  cards[i].image = "data:image/webp;base64," + img.toString("base64");
 }
 if (mode === "check") {
   console.log("25 cards and 20 image headers checked");
   process.exit(0);
 }
 const voice = process.env.KANA_VOICE_ID || "qmavXEzuVMzl1qX6rd71";
-const api = new ElevenLabsClient();
+const api = mode === "generate" ? new ElevenLabsClient() : null;
 await mkdir("lessons/audio", { recursive: true });
 for (const c of cards) {
   for (const [src, dest] of [
@@ -64,22 +63,6 @@ for (const c of cards) {
 }
 console.log("45 audio references ready");
 if (mode === "publish") {
-  const db = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SECRET_KEY,
-  );
-  const bucket = db.storage.from("media");
-  for (const [name, buf] of files) {
-    const { error } = await bucket.upload(name, buf, {
-      contentType: name.endsWith(".mp3") ? "audio/mpeg" : "image/webp",
-      cacheControl: "31536000",
-    });
-    if (error && String(error.statusCode) !== "409") throw error;
-  }
-  for (const c of cards)
-    for (const f of ["audio", "exampleAudio", "image"])
-      if (c[f]) c[f] = bucket.getPublicUrl(c[f]).data.publicUrl;
-  const { error } = await db.from("lessons").upsert({ day, cards });
-  if (error) throw error;
+  await publish(day, cards, files);
   console.log("Published", day);
 }
