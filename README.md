@@ -2,7 +2,7 @@
 
 The Next.js server reads the most recent complete lesson dated today or earlier in Tokyo. Reload for a new day. Reading and playback do not call ElevenLabs.
 
-Use Node 22.13+ and `npm ci`. Connect a dedicated **public Vercel Blob store** to the Next.js project. The server reads with the connected store credentials. For local use set `BLOB_READ_WRITE_TOKEN` in the ignored .env alongside `ELEVENLABS_API_KEY`. Keep the ElevenLabs key off Vercel. `KANA_VOICE_ID` optionally overrides the Japanese Lisa voice. Run `npm run dev` locally. Run `npm test` and `npm run build` before deployment.
+Use Node 22.13+ and `npm ci`. Connect a dedicated **public Vercel Blob store** to the Next.js project. The server reads with the connected store credentials. For local use set `BLOB_READ_WRITE_TOKEN` in the ignored .env alongside `ELEVENLABS_API_KEY`. Keep the ElevenLabs key off Vercel. `KANA_VOICE_ID` optionally overrides the Sarah voice used for Japanese multilingual synthesis. Run `npm run dev` locally. Run `npm test` and `npm run build` before deployment.
 
 Lessons and media are public, including future dates. The app uses the Tokyo date to choose from `kana-daily/index.json`. Each `kana-daily/YYYY-MM-DD/lesson.json` contains the WebP images and links to MP3s under `kana-daily/audio/`. A new day takes up to 47 writes before retries. A failed upload can leave unreferenced files. Rerun publish with the cached clips to finish. No daily deployment is needed.
 

@@ -26,7 +26,7 @@ if (mode === "check") {
   console.log("25 cards and 20 image headers checked");
   process.exit(0);
 }
-const voice = process.env.KANA_VOICE_ID || "qmavXEzuVMzl1qX6rd71";
+const voice = process.env.KANA_VOICE_ID || "EXAVITQu4vr4xnSDxMaL";
 const api = mode === "generate" ? new ElevenLabsClient() : null;
 await mkdir("lessons/audio", { recursive: true });
 for (const c of cards) {
